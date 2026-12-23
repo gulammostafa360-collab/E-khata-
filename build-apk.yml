@@ -1,0 +1,96 @@
+name: Build E-Khata APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+
+jobs:
+  build-android-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Find project directory (root or subfolder)
+        id: find_dir
+        run: |
+          if [ -f "package.json" ]; then
+            echo "dir=." >> "$GITHUB_OUTPUT"
+            echo "Found package.json in root"
+          else
+            SUB=$(find . -maxdepth 3 -name "package.json" -not -path "*/node_modules/*" | head -n 1 || true)
+            if [ -n "$SUB" ]; then
+              DIR=$(dirname "$SUB")
+              echo "dir=$DIR" >> "$GITHUB_OUTPUT"
+              echo "Found package.json in subfolder: $DIR"
+            else
+              echo "::error::package.json not found! Please upload all files from E-Khata-Project.zip (not just the .yml file) to your GitHub repository."
+              ls -la
+              exit 1
+            fi
+          fi
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v5
+        with:
+          node-version: 24
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Build web app (only if dist/index.html is missing)
+        working-directory: ${{ steps.find_dir.outputs.dir }}
+        run: |
+          if [ ! -f "dist/index.html" ]; then
+            npm install --legacy-peer-deps
+            npm run build
+          else
+            echo "Using prebuilt dist/ from E-Khata-Project.zip"
+          fi
+
+      - name: Ensure capacitor.config.json exists
+        working-directory: ${{ steps.find_dir.outputs.dir }}
+        run: |
+          if [ ! -f "capacitor.config.json" ]; then
+            cat > capacitor.config.json <<'EOF'
+          {
+            "appId": "com.ekhata.ledger",
+            "appName": "E-Khata",
+            "webDir": "dist",
+            "android": {
+              "allowMixedContent": false,
+              "captureInput": true,
+              "backgroundColor": "#FFFFFF"
+            },
+            "server": {
+              "androidScheme": "https"
+            }
+          }
+          EOF
+          fi
+
+      - name: Setup Capacitor 7 Android project
+        working-directory: ${{ steps.find_dir.outputs.dir }}
+        run: |
+          npm install --no-save --legacy-peer-deps @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+
+      - name: Build Android Debug APK
+        working-directory: ${{ steps.find_dir.outputs.dir }}/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Upload E-Khata APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: E-Khata-APK
+          path: ${{ steps.find_dir.outputs.dir }}/android/app/build/outputs/apk/debug/app-debug.apk

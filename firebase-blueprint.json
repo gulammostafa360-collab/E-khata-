@@ -1,0 +1,152 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private user ledger settings and shop details.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "shopName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "description": "Display name of the shop or personal ledger."
+        },
+        "shopPhone": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Optional phone number of the shop."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["ownerId", "shopName", "shopPhone", "createdAt", "updatedAt"]
+    },
+    "Contact": {
+      "title": "Contact",
+      "description": "Customer or supplier account belonging to a single user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "description": "Contact display name."
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 32,
+          "description": "Optional contact mobile number."
+        },
+        "type": {
+          "type": "string",
+          "enum": ["customer", "supplier"],
+          "description": "Contact role."
+        },
+        "shareEnabled": {
+          "type": "boolean",
+          "description": "Whether report share toggle is enabled."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["ownerId", "name", "phone", "type", "shareEnabled", "createdAt", "updatedAt"]
+    },
+    "Transaction": {
+      "title": "Transaction",
+      "description": "Ledger entry (given/received) associated with a contact owned by the user.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the owner."
+        },
+        "contactId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "ID of the parent contact document."
+        },
+        "given": {
+          "type": "number",
+          "description": "Amount given/sold (দিলাম/বেচা), >= 0 and <= 1000000000."
+        },
+        "received": {
+          "type": "number",
+          "description": "Amount received (পেলাম), >= 0 and <= 1000000000."
+        },
+        "note": {
+          "type": "string",
+          "maxLength": 300,
+          "description": "Optional transaction note/description."
+        },
+        "date": {
+          "type": "number",
+          "description": "User-selected transaction timestamp in milliseconds."
+        },
+        "hasPhoto": {
+          "type": "boolean",
+          "description": "Indicates if a local receipt photo is attached on device."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": ["ownerId", "contactId", "given", "received", "note", "date", "hasPhoto", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "UserProfile" },
+      "description": "Private user ledger profile and shop settings."
+    },
+    "/users/{userId}/contacts/{contactId}": {
+      "schema": { "$ref": "Contact" },
+      "description": "Per-user customers and suppliers."
+    },
+    "/users/{userId}/transactions/{txId}": {
+      "schema": { "$ref": "Transaction" },
+      "description": "Per-user ledger transactions linked to a contact."
+    }
+  }
+}
